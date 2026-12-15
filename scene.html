@@ -7,7 +7,7 @@
      ?s=start  streaming soon     ?s=chat  big cam hole + YouTube live chat + player strip
      ?s=cam    in-game player cam frame (nothing else)     ?s=end  sampai jumpa nanti
      &name= &yt= &ig= &tt= &sw=   player data, filled in on the setup page (/)
-     &p=1..10  preset number, picks that preset's own YouTube key if there is one (chat only)
+     &noyt=1   YouTube feeds the live chat but stays off the player strip
      &demo=1   grey stand-in for the cam and sample chat
      Holes are transparent: the camera sits BELOW this source in OBS. Look copied from direborn-broadcast/public/scenes.html + cam.html. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -149,6 +149,7 @@
   document.querySelectorAll('[data-name]').forEach((el) => { el.textContent = name; });
   document.querySelectorAll('[data-soc]').forEach((el) => {
     for (const [k, label] of SOC) {
+      if (k === 'yt' && q.get('noyt') === '1') continue;
       const v = (q.get(k) || '').trim() && short(k, q.get(k)); if (!v) continue;
       const s = document.createElement('span'), i = document.createElement('i'); i.textContent = label; s.append(i, v); el.append(s);
     }
@@ -212,7 +213,7 @@
   if (!channel) return note('channel YouTube belum diisi');
   const WHY = { key: 'kunci YouTube belum dipasang di Vercel', channel: 'channel YouTube tidak ketemu', quota: 'jatah YouTube hari ini habis' };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const api = async (p) => { const r = await (await fetch('/api/chat?' + new URLSearchParams({ ...p, p: q.get('p') || '' }))).json(); if (r.error) throw Object.assign(new Error(r.error), { why: r.error }); return r; };
+  const api = async (p) => { const r = await (await fetch('/api/chat?' + new URLSearchParams(p))).json(); if (r.error) throw Object.assign(new Error(r.error), { why: r.error }); return r; };
   (async () => {
     let chatId = '', token = '', quiet = 0;
     for (;;) {

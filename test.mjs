@@ -20,11 +20,10 @@ const base = 'http://127.0.0.1:' + server.address().port;
 mkdirSync('test-out', { recursive: true });
 
 // YouTube stand-in behind the real /api/chat
-const realFetch = globalThis.fetch; let live = false, used = '';
+const realFetch = globalThis.fetch; let live = false;
 process.env.YT_API_KEY = 'test';
 globalThis.fetch = async (u, o) => {
   u = String(u); if (!u.includes('googleapis.com/youtube')) return realFetch(u, o);
-  used = new URL(u).searchParams.get('key');
   const j = (b) => new Response(JSON.stringify(b));
   if (u.includes('/channels?')) return j({ items: [{ contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] });
   if (u.includes('/playlistItems?')) return j({ items: [{ contentDetails: { videoId: 'old' } }, { contentDetails: { videoId: 'now' } }] });
@@ -38,9 +37,6 @@ assert.deepEqual(await get('/api/chat?channel='), { error: 'channel' });
 live = true;
 assert.deepEqual(await get('/api/chat?channel=@abc'), { chatId: 'CHAT' });
 assert.deepEqual(await get('/api/chat?chatId=CHAT&token=T'), { error: 'quota' });
-
-process.env.YT_API_KEY_3 = 'tiga';
-for (const [p, key] of [['3', 'tiga'], ['4', 'test'], ['', 'test'], ['x', 'test']]) { await get('/api/chat?channel=@abc&p=' + p); assert.equal(used, key, 'kunci preset ' + p); }
 
 const browser = await chromium.launch();
 const who = 'name=Dreamocel&yt=@dreamocel&ig=@dreamocel&tt=@dreamocel&sw=saweria.co/dreamocel';
@@ -78,8 +74,15 @@ assert.equal(await page.locator('.m span').last().textContent(), '<img src=x one
 // setup page + Saweria alert filled the way Saweria fills it
 await page.goto(base + '/'); await page.fill('[name=name]', 'A & B'); assert.match(await page.locator('code').first().textContent(), /s=start&name=A\+%26\+B$/);
 await page.getByLabel('Preset 3').check(); assert.equal(await page.inputValue('[name=name]'), ''); await page.fill('[name=name]', 'PotaT2');
-assert.match(await page.locator('code').nth(1).textContent(), /s=chat&name=PotaT2&p=3$/);
-await page.reload(); assert.equal(await page.inputValue('[name=name]'), 'PotaT2'); await page.getByLabel('Preset 1', { exact: false }).first().check(); assert.equal(await page.inputValue('[name=name]'), 'A & B');
+assert.match(await page.locator('code').nth(1).textContent(), /s=chat&name=PotaT2$/);
+// platforms switched off leave the links; YouTube still feeds the chat
+await page.fill('[name=yt]', '@pota'); await page.fill('[name=ig]', '@pota'); await page.fill('[name=tt]', '@pota');
+await page.getByLabel('Tampilkan YouTube').uncheck(); await page.getByLabel('Tampilkan TikTok').uncheck();
+assert.match(await page.locator('code').nth(0).textContent(), /s=start&name=PotaT2&ig=%40pota$/);
+const chatUrl = await page.locator('code').nth(1).textContent(); assert.match(chatUrl, /s=chat&name=PotaT2&ig=%40pota&yt=%40pota&noyt=1$/);
+const strip = await browser.newPage(); await strip.goto(chatUrl); assert.equal(await strip.locator('.bar .soc').textContent(), 'instagram@pota');
+await strip.waitForFunction(() => document.querySelectorAll('.m').length === 5); await strip.close();
+await page.reload(); assert.equal(await page.inputValue('[name=name]'), 'PotaT2'); assert.equal(await page.getByLabel('Tampilkan TikTok').isChecked(), false); await page.screenshot({ path: 'test-out/setup-pilih.png' }); await page.getByLabel('Preset 1', { exact: false }).first().check(); assert.equal(await page.inputValue('[name=name]'), 'A & B');
 await page.screenshot({ path: 'test-out/setup.png', fullPage: true });
 const html = readFileSync('saweria/alert.html', 'utf8').replaceAll('__ORIGIN__', base).replace('{donator}', 'warnet_bekasi').replace('{amount}', 'Rp50.000').replace('{message}', 'GG bang, gas terus!').replace('{media}', '');
 const css = readFileSync('saweria/alert.css', 'utf8'); assert.ok(css.length < 5120, 'CSS Saweria kepanjangan: ' + css.length);
