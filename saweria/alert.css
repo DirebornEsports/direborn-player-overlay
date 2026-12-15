@@ -1,0 +1,26 @@
+@import url("https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Poppins:wght@600&display=swap");
+.db, .db * { box-sizing: border-box; margin: 0; padding: 0; }
+.db { position: relative; width: 100%; max-width: 760px; margin: 0 auto; padding: 70px 0 20px 44px; text-align: left; color: #f3ece4; }
+.db .mark { position: absolute; left: 0; top: 0; z-index: 3; width: 150px; height: 150px; object-fit: contain; filter: drop-shadow(4px 4px 0 #0d0b0c); transform: rotate(-8deg); animation: dbStamp .45s steps(5) .3s both, dbWob 1.2s steps(2) 1s infinite; }
+.db .card { position: relative; background: #0d0b0c; clip-path: polygon(0 3%, 100% 0, 99% 97%, 1% 100%); animation: dbSlam .4s steps(5) both; }
+.db i { position: absolute; display: block; }
+.db .s1 { left: 0; top: 12%; width: 120px; height: 46%; background: #e3122d; clip-path: polygon(0 0, 62% 22%, 100% 40%, 60% 58%, 48% 80%, 0 100%); }
+.db .s2 { left: 0; bottom: 0; width: 100px; height: 40%; background: #8e0a1a; clip-path: polygon(0 0, 56% 18%, 100% 48%, 50% 64%, 0 100%); }
+.db .s3 { right: 0; top: 0; width: 250px; height: 46%; background: #8e0a1a; opacity: .7; clip-path: polygon(100% 0, 50% 12%, 0 40%, 48% 56%, 70% 86%, 100% 100%); }
+.db .dots { inset: 0; background: radial-gradient(circle, rgba(227,18,45,.5) 1.5px, transparent 2px) 0 0 / 8px 8px; -webkit-mask-image: linear-gradient(100deg, transparent 50%, #000 95%); mask-image: linear-gradient(100deg, transparent 50%, #000 95%); animation: dbDrift 4s linear infinite; }
+.db .tab { right: 0; top: 18%; width: 14px; height: 64%; background: #e3122d; clip-path: polygon(30% 0, 100% 2%, 100% 98%, 0 100%); }
+.db .in { position: relative; z-index: 2; padding: 26px 40px 30px 118px; }
+.db .name { display: inline-block; max-width: 100%; padding: 6px 24px 4px 14px; background: #f3ece4; color: #0d0b0c; font: 400 30px/1.2 Anton, Impact, sans-serif; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; clip-path: polygon(0 4px, 100% 0, 95% 100%, 0 100%); transform: rotate(-1.5deg); animation: dbSlide .35s steps(4) .45s both; }
+.db .line { margin-top: 10px; animation: dbRise .35s steps(4) .65s both; }
+.db .verb { display: inline-block; margin-right: 8px; font: 400 26px "Permanent Marker", cursive; color: #e3122d; transform: rotate(-4deg); }
+.db .amt { display: inline-block; font: 400 58px/1.1 Anton, Impact, sans-serif; color: #e6c784; text-shadow: 4px 4px 0 #8e0a1a; animation: dbPop .3s steps(3) 1.2s; }
+.db .msg { margin-top: 12px; padding-left: 14px; border-left: 4px solid #e3122d; font: 600 20px/1.4 Poppins, "Segoe UI", sans-serif; color: #f3ece4; word-break: break-word; animation: dbRise .4s steps(4) .9s both; }
+.db .msg:empty { display: none; }
+.db .media { display: block; max-width: 100%; max-height: 240px; margin-top: 12px; animation: dbRise .4s steps(4) 1.1s both; }
+@keyframes dbSlam { 0% { transform: scale(1.25) rotate(-4deg); opacity: 0; } 60% { transform: scale(.97) rotate(.6deg); opacity: 1; } }
+@keyframes dbStamp { 0% { transform: scale(1.8) rotate(-18deg); opacity: 0; } }
+@keyframes dbWob { 50% { transform: rotate(-3deg) translateY(-3px); } }
+@keyframes dbSlide { from { transform: translateX(-40px) rotate(-1.5deg); opacity: 0; } }
+@keyframes dbRise { from { transform: translateY(18px); opacity: 0; } }
+@keyframes dbPop { 50% { transform: scale(1.12) rotate(-2deg); } }
+@keyframes dbDrift { to { background-position: 16px 8px; } }

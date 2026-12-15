@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Direborn player scenes</title>
+<!-- One browser source per scene, laid out on 1920x1080 and scaled to the source size.
+     ?s=start  streaming soon     ?s=chat  big cam hole + YouTube live chat + player strip
+     ?s=cam    in-game player cam frame (nothing else)     ?s=end  sampai jumpa nanti
+     &name= &yt= &ig= &tt= &sw=   player data, filled in on the setup page (/)
+     &demo=1   grey stand-in for the cam and sample chat
+     Holes are transparent: the camera sits BELOW this source in OBS. Look copied from direborn-broadcast/public/scenes.html + cam.html. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Poppins:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --red: #e3122d; --red-dk: #8e0a1a; --ink: #0d0b0c; --paper: #f3ece4; --gold: #c9a55c; --gold-hi: #e6c784;
+    --display: Anton, Impact, sans-serif; --hand: "Permanent Marker", "Segoe Print", cursive; --body: Poppins, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform: scale(var(--k, 1)); color: var(--paper); font-family: var(--body); }
+  .scene { position: absolute; inset: 0; display: none; }
+  .scene.on { display: block; }
+  svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* background: ink, red shards at the sides, rings, gold pencil lines; the cam hole is cut out with a mask */
+  #bg { position: absolute; inset: 0; background: var(--ink); }
+  #bg, .grain, .speck { -webkit-mask: var(--holes, none); mask: var(--holes, none); }
+  #bg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bg .ht { position: absolute; inset: 0; background: radial-gradient(circle, rgba(227,18,45,.55) 1.5px, transparent 2px) 0 0 / 8px 8px;
+    -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, transparent 40%, #000 90%); mask-image: radial-gradient(ellipse 60% 70% at 50% 50%, transparent 40%, #000 90%); }
+  .ring { stroke: #4a0a15; stroke-width: 16; } .ring.hi { stroke: #6e0f1f; stroke-width: 6; }
+  .fill { fill: var(--red); } .fill.dk { fill: var(--red-dk); } .fill.bk { fill: #241a1c; }
+  .edge { stroke: var(--ink); stroke-width: 4; }
+  .goldline { stroke: var(--gold); stroke-width: 2.5; opacity: .6; }
+  .grain { position: absolute; inset: 0; background-image: var(--noise); background-size: 256px; opacity: .3; animation: grain .5s steps(1) infinite; }
+  .speck { position: absolute; inset: 0; background-image: var(--speck); background-size: 512px; animation: grain .7s steps(1) infinite reverse; }
+  .crayon { filter: url(#crayon); }
+  @keyframes grain { 0% { background-position: 0 0; } 25% { background-position: -83px 41px; } 50% { background-position: 57px -112px; } 75% { background-position: -140px -60px; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes stamp { 0% { transform: scale(1.6) rotate(-6deg); opacity: 0; } 100% { opacity: 1; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+
+  .logo { position: absolute; left: 760px; width: 400px; height: 113px; background: url(/assets/direborn-logo-white.png) center / contain no-repeat; }
+  .center { position: absolute; left: 0; right: 0; text-align: center; }
+  .big1 { font: 400 190px/0.9 var(--display); letter-spacing: .01em; text-shadow: 8px 8px 0 var(--red-dk); }
+  .brush { display: inline-block; padding: 6px 40px 0; background: var(--red); clip-path: polygon(2% 10%, 30% 0, 70% 6%, 99% 0, 97% 52%, 100% 92%, 64% 100%, 30% 90%, 0 100%, 3% 50%); animation: stamp .4s steps(4) .1s both; }
+  .brush .big1 { text-shadow: none; }
+  .pname { display: inline-block; max-width: 1400px; padding: 12px 34px 8px; background: var(--paper); color: var(--ink); font: 400 64px/1.1 var(--display); letter-spacing: .03em; white-space: nowrap; overflow: hidden;
+    clip-path: polygon(0 4px, 100% 0, 97% 100%, 1% 96%); animation: rise .4s steps(4) .4s both; }
+  .pname:empty, .soc:empty { display: none; }
+  .lbl { margin-top: 26px; font: 600 24px var(--body); letter-spacing: .3em; text-transform: uppercase; color: rgba(243,236,228,.7); }
+  .soc { display: flex; align-items: center; gap: 54px; font: 800 26px var(--body); letter-spacing: .02em; white-space: nowrap; }
+  .soc i { margin-right: 10px; font: 400 22px var(--hand); color: var(--gold-hi); }
+  .scene > .soc { position: absolute; left: 60px; right: 60px; bottom: 70px; justify-content: center; }
+
+  /* chat: one big cam hole, live chat column, player strip */
+  .demo { display: none; position: absolute; background: #555 repeating-linear-gradient(135deg, #5a5a5a 0 14px, #505050 14px 28px); }
+  body.demo .demo { display: block; }
+  .pen { position: absolute; overflow: visible; }
+  .pen .box { stroke: var(--paper); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s cubic-bezier(.3,.7,.4,1) .2s forwards; }
+  .pen .tab { fill: var(--red); }
+  .chat { position: absolute; left: 1512px; top: 30px; width: 376px; height: 1018px; }
+  .chat .tag { position: absolute; left: -6px; top: -14px; padding: 6px 18px 4px; background: var(--red); font: 400 40px/1 var(--display); letter-spacing: .03em; clip-path: polygon(0 0, 97% 8%, 100% 92%, 2% 100%); animation: stamp .4s steps(4) .2s both; }
+  .msgs { position: absolute; left: 14px; right: 14px; top: 62px; bottom: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 90px); mask-image: linear-gradient(180deg, transparent, #000 90px); }
+  .m { flex: none; padding: 8px 14px 10px; background: rgba(26,20,22,.94); border-left: 5px solid var(--red); clip-path: polygon(0 2px, 100% 0, 99% 100%, 0 100%); animation: rise .35s steps(4) both; }
+  .m b { display: block; font: 400 18px/1.2 var(--hand); color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m span { display: block; margin-top: 3px; font: 600 19px/1.35 var(--body); word-break: break-word; }
+  .m:last-child { background: var(--paper); } .m:last-child b { color: var(--red); } .m:last-child span { color: var(--ink); }
+  .empty { position: absolute; left: 20px; right: 20px; top: 46%; text-align: center; font: 400 22px/1.4 var(--hand); color: rgba(243,236,228,.45); }
+  .bar { position: absolute; left: 32px; width: 1448px; top: 878px; height: 170px; background: rgba(13,11,12,.9); clip-path: polygon(0 4px, 100% 0, 99.6% 100%, .3% 97%); display: flex; align-items: stretch; animation: rise .4s steps(4) .4s both; }
+  .bar .hd { flex: none; display: flex; align-items: center; min-width: 330px; max-width: 560px; padding: 0 56px 0 30px; background: var(--red); clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
+  .bar .hd b { font: 400 68px/1.1 var(--display); letter-spacing: .02em; text-shadow: 4px 4px 0 var(--red-dk); white-space: nowrap; min-width: 0; padding-right: 6px; overflow: hidden; }
+  .bar .soc { flex: 1; min-width: 0; flex-wrap: wrap; align-content: center; justify-content: space-evenly; gap: 10px 30px; padding: 0 30px; line-height: 1.15; overflow: hidden; }
+  .bar .soc span { display: grid; gap: 4px; } .bar .soc i { margin: 0; }
+
+  /* in-game cam: Direborn player cam (see-through plate, red top edge, halftone, white logo block) as a plain still box */
+  #s-cam .plate { position: absolute; left: 1523px; top: 44px; width: 374px; height: 48px; display: flex; align-items: center; padding-left: 14px; background: rgba(13,11,12,.55); border-top: 4px solid var(--red); overflow: hidden; }
+  #s-cam .plate::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(227,18,45,.45) 1.4px, transparent 1.9px) 0 0 / 7px 7px;
+    -webkit-mask-image: linear-gradient(100deg, transparent 45%, #000); mask-image: linear-gradient(100deg, transparent 45%, #000); }
+  #s-cam .nm { position: relative; flex: 1; min-width: 0; font: 800 24px/1.3 var(--body); color: #fff; white-space: nowrap; overflow: hidden; }
+  #s-cam img { position: relative; width: 44px; height: 44px; padding: 5px; background: #fff; object-fit: contain; }
+  #s-cam .edgebox { position: absolute; left: 1523px; top: 92px; width: 374px; height: 210px; border: 3px solid var(--ink); border-top: 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="4" result="tooth"/>
+    <feColorMatrix in="tooth" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.5" result="holes"/>
+    <feComposite in="SourceGraphic" in2="holes" operator="in" result="eaten"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="9" result="wob"/>
+    <feDisplacementMap in="eaten" in2="wob" scale="4"/>
+  </filter>
+</defs></svg>
+
+<div id="stage">
+  <div id="bg"><div class="ht"></div><svg viewBox="0 0 1920 1080" class="crayon" id="bgArt"></svg></div>
+  <div class="grain"></div><div class="speck"></div>
+
+  <section class="scene" id="s-start">
+    <div class="logo" style="top:90px"></div>
+    <div class="center" style="top:250px"><div class="big1">STREAMING</div><div class="brush"><span class="big1">SOON</span></div></div>
+    <div class="center" style="top:730px"><div class="pname" data-name></div><div class="lbl">Live stream segera dimulai</div></div>
+    <div class="soc" data-soc></div>
+  </section>
+
+  <section class="scene" id="s-end">
+    <div class="logo" style="top:90px"></div>
+    <div class="center" style="top:270px"><div class="big1">SAMPAI JUMPA</div><div class="brush"><span class="big1">NANTI</span></div></div>
+    <div class="center" style="top:750px"><div class="pname" data-name></div><div class="lbl">Makasih udah nonton</div></div>
+    <div class="soc" data-soc></div>
+  </section>
+
+  <section class="scene" id="s-chat">
+    <div class="demo" style="left:40px;top:30px;width:1440px;height:810px"></div>
+    <svg class="pen" style="left:32px;top:22px;width:1456px;height:826px" viewBox="-8 -8 1456 826"><path class="tab crayon" d="M-8 162 L-8 -8 L162 -8 L97 2 L2 97 Z M1448 648 L1448 818 L1278 818 L1343 808 L1438 713 Z"/><path class="box" pathLength="1" id="camBox"/></svg>
+    <div class="chat"><svg class="pen" style="left:-8px;top:-8px;width:392px;height:1034px" viewBox="-8 -8 392 1034"><path class="box" pathLength="1" id="chatBox"/></svg>
+      <div class="tag">LIVE CHAT</div><div class="msgs" id="chatL"></div><div class="empty" id="chatE">belum ada chat...</div></div>
+    <div class="bar"><div class="hd"><b data-name></b></div><div class="soc" data-soc></div></div>
+  </section>
+
+  <section class="scene" id="s-cam">
+    <div class="demo" style="left:1526px;top:92px;width:368px;height:207px"></div>
+    <div class="edgebox"></div>
+    <div class="plate"><span class="nm" data-name></span><img src="/assets/direborn-mark.png" alt=""></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+  const S = ['start', 'chat', 'cam', 'end'].includes(q.get('s')) ? q.get('s') : 'start';
+  const DEMO = q.get('demo') === '1';
+  if (DEMO) document.body.classList.add('demo');
+  $('s-' + S).classList.add('on');
+  const fitStage = () => $('stage').style.setProperty('--k', Math.min(innerWidth / 1920, innerHeight / 1080));
+  addEventListener('resize', fitStage); fitStage();
+
+  // ---------- player data ----------
+  const SOC = [['yt', 'youtube'], ['ig', 'instagram'], ['tt', 'tiktok'], ['sw', 'saweria']];
+  // full links become the short form viewers can type; a video link or a channel id is no use on screen
+  const short = (k, v) => {
+    v = v.trim().replace(/^https?:\/\/(www\.|m\.|vt\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, '');
+    if (k === 'sw') return 'saweria.co/' + v.replace(/^saweria\.co\//, '');
+    if (k === 'yt' && /^(youtube\.com\/(watch|live|channel)|youtu\.be|UC[\w-]{22}$)/.test(v)) return '';
+    return '@' + v.replace(/^[a-z.]+\.com\//, '').replace(/^@/, '');
+  };
+  const name = (q.get('name') || '').trim();
+  document.querySelectorAll('[data-name]').forEach((el) => { el.textContent = name; });
+  document.querySelectorAll('[data-soc]').forEach((el) => {
+    for (const [k, label] of SOC) {
+      const v = (q.get(k) || '').trim() && short(k, q.get(k)); if (!v) continue;
+      const s = document.createElement('span'), i = document.createElement('i'); i.textContent = label; s.append(i, v); el.append(s);
+    }
+  });
+  if (!name) document.querySelector('.bar .hd').style.display = 'none';
+  // long names and links shrink until they fit; again when the web fonts arrive
+  const shrink = () => document.querySelectorAll('.on [data-name], .on [data-soc]').forEach((el) => {
+    el.style.fontSize = '';
+    for (let z = parseFloat(getComputedStyle(el).fontSize); (el.scrollWidth > el.clientWidth || (el.matches('.bar .soc') && el.scrollHeight > el.clientHeight)) && z > 10; z--) el.style.fontSize = z + 'px';
+  });
+  shrink(); document.fonts.addEventListener('loadingdone', shrink);
+
+  if (S === 'cam') { $('bg').remove(); document.querySelectorAll('.grain, .speck').forEach((e) => e.remove()); return; }
+
+  // ---------- textures and hand-drawn shapes ----------
+  function tile(n, paint) { const c = document.createElement('canvas'); c.width = c.height = n; paint(c.getContext('2d'), n); return `url(${c.toDataURL()})`; }
+  const st = $('stage').style, j = (a) => (Math.random() - .5) * a, R = (a, b) => a + Math.random() * (b - a);
+  st.setProperty('--noise', tile(256, (g, n) => { const d = g.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 70; } g.putImageData(d, 0, 0); }));
+  st.setProperty('--speck', tile(512, (g, n) => {
+    for (let i = 0; i < 90; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(243,236,228,.5)' : 'rgba(13,11,12,.6)'; g.fillRect(Math.random() * n, Math.random() * n, R(1, 3), R(1, 3)); }
+    g.strokeStyle = 'rgba(243,236,228,.16)'; g.lineWidth = .7;
+    for (let i = 0; i < 4; i++) { const x = Math.random() * n, y = Math.random() * n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + j(60), y + R(20, 110)); g.stroke(); }
+  }));
+  const sketchRect = (w, h) => { const p = (x, y) => `${(x + j(3)).toFixed(1)} ${(y + j(3)).toFixed(1)}`; return `M${p(-4, 2)} L${p(w + 3, -1)} L${p(w + 1, h + 4)} L${p(-2, h + 1)} L${p(1, -5)} M${p(6, 1)} L${p(w - 2, 3)}`; };
+  function shard(x, y, ang, len, w) {
+    const c = Math.cos(ang), s = Math.sin(ang), P = (a, b) => `${(x + c * a - s * b).toFixed(0)} ${(y + s * a + c * b).toFixed(0)}`;
+    return `M${P(0, -w / 2)} L${P(len * .45, -w * .32 + j(w * .2))} L${P(len * .5, -w * .12)} L${P(len, j(w * .1))} L${P(len * .62, w * .2)} L${P(len * .4, w * .38 + j(w * .2))} L${P(0, w / 2)} Z`;
+  }
+  function rings(cx, cy) {
+    let d = '';
+    for (let k = 1; k <= 7; k++) { d += `M${cx + 90 * k} ${cy}`; for (let a = .3; a <= Math.PI * 2 + .3; a += .25) d += ` L${(cx + Math.cos(a) * 90 * k * (1 + j(.05))).toFixed(0)} ${(cy + Math.sin(a) * 60 * k * (1 + j(.07))).toFixed(0)}`; }
+    return d;
+  }
+  let art = [[160, 980], [1760, 100]].map(([x, y]) => `<path class="ring" d="${rings(x, y)}"/><path class="ring hi" d="${rings(x, y)}"/>`).join('');
+  for (const side of [0, 1]) for (let i = 0; i < 8; i++) {
+    const p = shard(side ? 1935 : -15, 60 + i * 130 + j(60), (side ? Math.PI : 0) + j(.8), R(120, 300), R(60, 130));
+    art += `<path class="fill ${['', 'dk', 'bk'][i % 3]}" d="${p}"/><path class="edge" d="${p}"/>`;
+  }
+  $('bgArt').innerHTML = art + '<path class="goldline" d="M0 300 C200 260 260 420 520 380 M1920 760 C1700 800 1640 660 1400 700 M300 1040 C700 1000 1200 1060 1620 1010"/>';
+  if (S !== 'chat') return;
+
+  // ---------- chat scene ----------
+  // an alpha mask (older OBS knows no other kind) needs real transparency: the hole is a subpath of one evenodd path
+  const m = '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><path fill="white" fill-rule="evenodd" d="M0 0H1920V1080H0ZM40 30H1480V840H40Z"/></svg>';
+  st.setProperty('--holes', `url("data:image/svg+xml,${encodeURIComponent(m)}") 0 0 / 1920px 1080px`);
+  $('camBox').setAttribute('d', sketchRect(1440, 810));
+  $('chatBox').setAttribute('d', sketchRect(376, 1018));
+  const L = $('chatL'), note = (t) => { $('chatE').textContent = t; };
+  const say = (msg) => {
+    $('chatE').style.display = 'none';
+    const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span');
+    d.className = 'm'; b.textContent = msg.name; s.textContent = msg.text; d.append(b, s); L.append(d);
+    while (L.children.length > 18) L.firstChild.remove();
+  };
+  if (DEMO) {
+    const N = ['Dreamocel', 'warnet_bekasi', 'sultan dota', 'mimaw', 'budi'], T = ['GG WP!', 'gas terus Direborn 🔥', 'invoker nya ganas bener', 'salam dari Surabaya', 'draft ini ngeri sih, counter pick semua', 'kapan main lagi bang?'];
+    let i = 0; const next = () => say({ name: N[i % 5], text: T[i++ % 6] }); next(); setInterval(next, 1800);
+    return;
+  }
+  const channel = (q.get('yt') || '').trim();
+  if (!channel) return note('channel YouTube belum diisi');
+  const WHY = { key: 'kunci YouTube belum dipasang di Vercel', channel: 'channel YouTube tidak ketemu', quota: 'jatah YouTube hari ini habis' };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const api = async (p) => { const r = await (await fetch('/api/chat?' + new URLSearchParams(p))).json(); if (r.error) throw Object.assign(new Error(r.error), { why: r.error }); return r; };
+  (async () => {
+    let chatId = '', token = '', quiet = 0;
+    for (;;) {
+      let wait = 12000;   // ~5 quota units per poll; a quiet chat slows down to 30 s
+      try {
+        if (!chatId) { chatId = (await api({ channel })).chatId; token = ''; quiet = 0; }
+        if (!chatId) { note('chat muncul begitu live dimulai'); wait = 60000; }
+        else {
+          const r = await api({ chatId, token }), first = !token, msgs = first ? r.msgs.slice(-5) : r.msgs;   // the first page is the backlog
+          token = r.token || token; quiet = msgs.length ? 0 : quiet + 1;
+          note('belum ada chat...');
+          wait = Math.max(quiet >= 3 ? 30000 : 12000, r.wait);
+          msgs.forEach((x, i) => setTimeout(say, i * Math.min(1500, 10000 / msgs.length), x));
+        }
+      } catch (e) {
+        // the stream ended or YouTube refused: look for a live chat again after a pause
+        chatId = ''; note(WHY[e.why] || 'chat putus, nyambung lagi...'); wait = e.why === 'quota' ? 600000 : 60000;
+      }
+      await sleep(wait);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

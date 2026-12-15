@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay player Direborn</title>
+<link rel="icon" href="/assets/direborn-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --red: #e3122d; --ink: #0d0b0c; --panel: #1a1416; --line: #443439; --paper: #f3ece4; --dim: #b9aca8; --gold: #e6c784; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ink); color: var(--paper); font: 400 16px/1.55 Poppins, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { display: flex; align-items: center; gap: 18px; }
+  header img { width: 64px; height: 64px; object-fit: contain; }
+  h1, h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: .02em; line-height: 1.15; margin: 0; }
+  h1 { font-size: 40px; } h2 { font-size: 26px; margin: 52px 0 14px; }
+  p { margin: 8px 0; max-width: 70ch; }
+  small { color: var(--dim); font-size: 14px; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  label { display: grid; align-content: start; gap: 5px; font-weight: 600; }
+  input { width: 100%; padding: 11px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; color: var(--paper); font: inherit; font-weight: 400; }
+  a { color: var(--gold); }
+  button { padding: 9px 16px; border: 0; border-radius: 4px; background: var(--red); color: #fff; font: 600 15px/1.2 inherit; font-family: inherit; cursor: pointer; }
+  button:hover { background: #c20f26; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+  .row b { font-weight: 600; } .row code { grid-column: 1 / -1; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 14px 0; }
+  ol { padding-left: 22px; } li { margin: 8px 0; max-width: 70ch; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="/assets/direborn-mark.png" alt=""><h1>Overlay player Direborn</h1></header>
+
+  <h2>Isi data kamu</h2>
+  <form id="f">
+    <label>Nama player <input name="name" maxlength="24" autocomplete="off" placeholder="Dreamocel"></label>
+    <label>YouTube <input name="yt" autocomplete="off" placeholder="@channelkamu"><small>Dipakai juga buat live chat.</small></label>
+    <label>Instagram <input name="ig" autocomplete="off" placeholder="@akunkamu"></label>
+    <label>TikTok <input name="tt" autocomplete="off" placeholder="@akunkamu"></label>
+    <label>Saweria <input name="sw" autocomplete="off" placeholder="saweria.co/akunkamu"></label>
+  </form>
+  <p><small>Yang kosong nggak ditampilkan. Data cuma tersimpan di browser ini dan di link OBS kamu. Kalau datanya diubah, copy ulang link-nya ke OBS.</small></p>
+
+  <h2>Link buat OBS</h2>
+  <div id="links"></div>
+
+  <h2>Cara pasang di OBS</h2>
+  <ol>
+    <li>Di Sources klik + lalu Browser, tempel link-nya. Lebar 1920 tinggi 1080, atau 2560 x 1440 kalau kanvas OBS kamu 2K.</li>
+    <li>Scene chat dan in game: taruh kamera <b>di bawah</b> overlay pada daftar Sources, lalu pas-kan ke lubangnya.</li>
+    <li>Ukuran lubang kamera di kanvas 1920 x 1080: chat mulai dari x 40, y 30, ukuran 1440 x 810. In game mulai dari x 1526, y 92, ukuran 368 x 207. Di kanvas 2560 x 1440, kalikan semuanya dengan 1,333.</li>
+    <li>Khusus scene chat, centang Shutdown source when not visible, biar jatah live chat YouTube nggak kepakai waktu scene-nya nggak tampil.</li>
+    <li>Mau pindahin kamera in game? Pilih kamera dan overlay-nya, klik kanan, Group, baru geser bareng.</li>
+  </ol>
+
+  <h2>Stinger</h2>
+  <p>Transisi OBS butuh file di PC, bukan link. Download dulu:</p>
+  <div class="acts"><a href="/assets/stinger-direborn-obs-2k.mp4" download>Download stinger (17 MB)</a></div>
+  <ol>
+    <li>Di Scene Transitions klik + lalu Stinger, pilih file tadi.</li>
+    <li>Transition Point Type: Time. Transition Point: 900 ms.</li>
+    <li>Centang Use a Track Matte, Matte Layout: Same file, side-by-side.</li>
+  </ol>
+
+  <h2>Alert Saweria</h2>
+  <p>Di Saweria buka pengaturan overlay Alert, klik Custom di kanan atas bagian Tampilan, tempel HTML dan CSS ke kolomnya masing-masing. Nggak ada JS karena Saweria cuma menerima HTML dan CSS.</p>
+  <div class="acts"><button type="button" data-file="/saweria/alert.html">Copy HTML</button><button type="button" data-file="/saweria/alert.css">Copy CSS</button></div>
+  <p><small>Habis ditempel, kirim tes alert dari Saweria dan lihat hasilnya di OBS sebelum live.</small></p>
+</main>
+<script>
+  const f = document.getElementById('f'), links = document.getElementById('links'), KEY = 'playerOverlay';
+  const SCENES = [['start', 'Start screen'], ['chat', 'Chat only'], ['cam', 'In game (kamera)'], ['end', 'Sampai jumpa nanti']];
+  try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; for (const el of f.elements) el.value = o[el.name] || ''; } catch {}
+  async function copy(btn, get) {
+    const old = btn.dataset.label ||= btn.textContent;
+    try { await navigator.clipboard.writeText(await get()); btn.textContent = 'Ter-copy'; } catch { btn.textContent = 'Gagal, coba lagi'; }
+    setTimeout(() => { btn.textContent = old; }, 1600);
+  }
+  const rows = [...SCENES, ['stinger', 'Stinger (buat dilihat)']].map(([s, title]) => {
+    const row = document.createElement('div'), b = document.createElement('b'), a = document.createElement('a'), btn = document.createElement('button'), code = document.createElement('code');
+    row.className = 'row'; b.textContent = title; a.textContent = 'Lihat contoh'; a.target = '_blank'; btn.type = 'button'; btn.textContent = 'Copy link';
+    btn.onclick = () => copy(btn, () => code.textContent);
+    row.append(b, a, btn, code); links.append(row);
+    return { s, a, code };
+  });
+  function update() {
+    const o = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}
+    for (const { s, a, code } of rows) {
+      const url = s === 'stinger' ? location.origin + '/stinger' : location.origin + '/scene?' + new URLSearchParams({ s, ...o });
+      code.textContent = url; a.href = s === 'stinger' ? url : url + '&demo=1';
+    }
+  }
+  f.oninput = update; f.onsubmit = (e) => e.preventDefault(); update();
+  document.querySelectorAll('[data-file]').forEach((btn) => { btn.onclick = () => copy(btn, async () => {
+    const r = await fetch(btn.dataset.file); if (!r.ok) throw new Error(r.status);
+    return (await r.text()).replaceAll('__ORIGIN__', location.origin);
+  }); });
+</script>
+</body>
+</html>
