@@ -25,6 +25,14 @@
   button { padding: 9px 16px; border: 0; border-radius: 4px; background: var(--red); color: #fff; font: 600 15px/1.2 inherit; font-family: inherit; cursor: pointer; }
   button:hover { background: #c20f26; }
   :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 0 0 20px; padding: 0; border: 0; }
+  .presets legend { padding: 0 0 8px; font-weight: 600; }
+  .presets label { position: relative; display: block; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .presets input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .presets small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
+  .presets label:has(:checked) { background: var(--red); border-color: var(--red); } .presets label:has(:checked) small { color: #fff; }
+  .presets label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+  @media (max-width: 600px) { .presets { grid-template-columns: repeat(2, 1fr); } }
   .row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
   .row b { font-weight: 600; } .row code { grid-column: 1 / -1; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 14px 0; }
@@ -36,6 +44,7 @@
   <header><img src="/assets/direborn-mark.png" alt=""><h1>Overlay player Direborn</h1></header>
 
   <h2>Isi data kamu</h2>
+  <fieldset class="presets" id="presets"><legend>Pilih preset, satu buat tiap player</legend></fieldset>
   <form id="f">
     <label>Nama player <input name="name" maxlength="24" autocomplete="off" placeholder="Dreamocel"></label>
     <label>YouTube <input name="yt" autocomplete="off" placeholder="@channelkamu"><small>Dipakai juga buat live chat.</small></label>
@@ -43,7 +52,8 @@
     <label>TikTok <input name="tt" autocomplete="off" placeholder="@akunkamu"></label>
     <label>Saweria <input name="sw" autocomplete="off" placeholder="saweria.co/akunkamu"></label>
   </form>
-  <p><small>Yang kosong nggak ditampilkan. Data cuma tersimpan di browser ini dan di link OBS kamu. Kalau datanya diubah, copy ulang link-nya ke OBS.</small></p>
+  <p><small>Tersimpan otomatis di browser ini. Yang kosong nggak ditampilkan. Kalau datanya diubah, copy ulang link-nya ke OBS.</small></p>
+  <p><small>Satu kunci YouTube bisa dipakai semua channel. Kalau preset ini mau punya kunci sendiri, isi <b id="keyName"></b> di Vercel, lalu Redeploy.</small></p>
 
   <h2>Link buat OBS</h2>
   <div id="links"></div>
@@ -73,8 +83,18 @@
 </main>
 <script>
   const f = document.getElementById('f'), links = document.getElementById('links'), KEY = 'playerOverlay';
+  let D = { cur: 1, sets: {} };   // ten presets, kept in this browser
   const SCENES = [['start', 'Start screen'], ['chat', 'Chat only'], ['cam', 'In game (kamera)'], ['end', 'Sampai jumpa nanti']];
-  try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; for (const el of f.elements) el.value = o[el.name] || ''; } catch {}
+  try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.sets) D = o; } catch {}
+  const load = () => { for (const el of f.elements) el.value = (D.sets[D.cur] || {})[el.name] || ''; };
+  const names = Array.from({ length: 10 }, (_, i) => {
+    const n = i + 1, l = document.createElement('label'), r = document.createElement('input'), s = document.createElement('small');
+    r.type = 'radio'; r.name = 'preset'; r.value = n; r.checked = n === D.cur;
+    r.onchange = () => { D.cur = n; load(); update(); };
+    l.append(r, 'Preset ' + n, s); document.getElementById('presets').append(l);
+    return s;
+  });
+  load();
   async function copy(btn, get) {
     const old = btn.dataset.label ||= btn.textContent;
     try { await navigator.clipboard.writeText(await get()); btn.textContent = 'Ter-copy'; } catch { btn.textContent = 'Gagal, coba lagi'; }
@@ -89,9 +109,12 @@
   });
   function update() {
     const o = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
-    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}
+    D.sets[D.cur] = o;
+    names.forEach((s, i) => { s.textContent = (D.sets[i + 1] || {}).name || 'kosong'; });
+    document.getElementById('keyName').textContent = 'YT_API_KEY_' + D.cur;
+    try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {}
     for (const { s, a, code } of rows) {
-      const url = s === 'stinger' ? location.origin + '/stinger' : location.origin + '/scene?' + new URLSearchParams({ s, ...o });
+      const url = s === 'stinger' ? location.origin + '/stinger' : location.origin + '/scene?' + new URLSearchParams({ s, ...o, ...(s === 'chat' && { p: D.cur }) });
       code.textContent = url; a.href = s === 'stinger' ? url : url + '&demo=1';
     }
   }
