@@ -39,6 +39,7 @@
   .row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
   .row b { font-weight: 600; } .row code { grid-column: 1 / -1; color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 14px 0; }
+  .save { grid-column: 1 / -1; margin: 4px 0; } #saved { color: var(--gold); font-size: 14px; }
   ol { padding-left: 22px; } li { margin: 8px 0; max-width: 70ch; }
 </style>
 </head>
@@ -55,8 +56,9 @@
     <div class="field"><label>Instagram <input name="ig" autocomplete="off" placeholder="@akunkamu"></label><label class="show"><input type="checkbox" data-show="ig" aria-label="Tampilkan Instagram" checked> Tampilkan</label></div>
     <div class="field"><label>TikTok <input name="tt" autocomplete="off" placeholder="@akunkamu"></label><label class="show"><input type="checkbox" data-show="tt" aria-label="Tampilkan TikTok" checked> Tampilkan</label></div>
     <div class="field"><label>Saweria <input name="sw" autocomplete="off" placeholder="saweria.co/akunkamu"></label><label class="show"><input type="checkbox" data-show="sw" aria-label="Tampilkan Saweria" checked> Tampilkan</label></div>
+    <div class="acts save"><button id="save">Simpan preset</button><span id="saved" role="status"></span></div>
   </form>
-  <p><small>Hapus centang Tampilkan kalau platform itu nggak mau dimunculin; yang kosong otomatis nggak muncul. Live chat dibaca dari link live. Kalau link live kosong, dicari otomatis dari channel YouTube, walaupun channel-nya nggak ditampilkan. Link live beda tiap siaran, jadi ganti atau kosongkan tiap mau live lagi. Semua tersimpan otomatis di browser ini. Kalau datanya diubah, copy ulang link-nya ke OBS.</small></p>
+  <p><small>Hapus centang Tampilkan kalau platform itu nggak mau dimunculin; yang kosong otomatis nggak muncul. Live chat dibaca dari link live. Kalau link live kosong, dicari otomatis dari channel YouTube, walaupun channel-nya nggak ditampilkan. Link live beda tiap siaran, jadi ganti atau kosongkan tiap mau live lagi. Preset kesimpan di browser ini setelah klik Simpan; tanda * artinya ada perubahan yang belum disimpan. Kalau datanya diubah, copy ulang link-nya ke OBS.</small></p>
 
   <h2>Link buat OBS</h2>
   <div id="links"></div>
@@ -86,9 +88,12 @@
 </main>
 <script>
   const f = document.getElementById('f'), links = document.getElementById('links'), KEY = 'playerOverlay';
-  let D = { cur: 1, sets: {} };   // ten presets, kept in this browser
+  let S = { cur: 1, sets: {} };   // ten presets as saved in this browser
   const SCENES = [['start', 'Start screen'], ['chat', 'Chat only'], ['cam', 'In game (kamera)'], ['end', 'Sampai jumpa nanti']];
-  try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.sets) D = o; } catch {}
+  try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.sets) S = o; } catch {}
+  const D = structuredClone(S);   // what is on screen; a preset goes into S only through the save button
+  const norm = (x) => JSON.stringify({ off: [], ...x }), dirty = (n) => norm(D.sets[n]) !== norm(S.sets[n]);
+  const store = (next) => { try { localStorage.setItem(KEY, JSON.stringify(next)); S = next; return true; } catch { return false; } };
   const shows = [...f.querySelectorAll('[data-show]')];
   const load = () => {
     const o = D.sets[D.cur] || {};
@@ -98,7 +103,7 @@
   const names = Array.from({ length: 10 }, (_, i) => {
     const n = i + 1, l = document.createElement('label'), r = document.createElement('input'), s = document.createElement('small');
     r.type = 'radio'; r.name = 'preset'; r.value = n; r.checked = n === D.cur;
-    r.onchange = () => { D.cur = n; load(); update(); };
+    r.onchange = () => { D.cur = n; store({ ...S, cur: n }); load(); update(); };
     l.append(r, 'Preset ' + n, s); document.getElementById('presets').append(l);
     return s;
   });
@@ -120,14 +125,21 @@
     const off = shows.filter((c) => !c.checked).map((c) => c.dataset.show);
     D.sets[D.cur] = { ...o, off };
     const seen = Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'live' && !off.includes(k)));
-    names.forEach((s, i) => { s.textContent = (D.sets[i + 1] || {}).name || 'kosong'; });
-    try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {}
+    names.forEach((s, i) => { s.textContent = (dirty(i + 1) ? '* ' : '') + ((D.sets[i + 1] || {}).name || 'kosong'); });
+    document.getElementById('save').textContent = 'Simpan preset ' + D.cur;
+    document.getElementById('saved').textContent = dirty(D.cur) ? 'Belum disimpan' : '';
     for (const { s, a, code } of rows) {
       const url = s === 'stinger' ? location.origin + '/stinger' : location.origin + '/scene?' + new URLSearchParams({ s, ...seen, ...(s === 'chat' && (o.live ? { live: o.live } : o.yt && !seen.yt && { yt: o.yt, noyt: 1 })) });
       code.textContent = url; a.href = s === 'stinger' ? url : url + '&demo=1';
     }
   }
-  f.oninput = update; f.onsubmit = (e) => e.preventDefault(); update();
+  f.oninput = update; f.onsubmit = (e) => {
+    e.preventDefault();
+    const ok = store({ cur: D.cur, sets: { ...S.sets, [D.cur]: structuredClone(D.sets[D.cur]) } });
+    update(); document.getElementById('saved').textContent = ok ? 'Tersimpan' : 'Gagal menyimpan, browser ini menolak penyimpanan';
+  };
+  addEventListener('beforeunload', (e) => { if (Object.keys(D.sets).some(dirty)) e.preventDefault(); });
+  update();
   document.querySelectorAll('[data-file]').forEach((btn) => { btn.onclick = () => copy(btn, async () => {
     const r = await fetch(btn.dataset.file); if (!r.ok) throw new Error(r.status);
     return (await r.text()).replaceAll('__ORIGIN__', location.origin);

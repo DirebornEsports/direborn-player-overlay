@@ -74,7 +74,7 @@ await page.goto(base + '/scene?s=chat&' + who); await page.waitForFunction(() =>
 assert.equal(await page.evaluate(() => window.bad), undefined);
 assert.equal(await page.locator('.m span').last().textContent(), '<img src=x onerror=window.bad=1>');
 // setup page + Saweria alert filled the way Saweria fills it
-await page.goto(base + '/'); await page.fill('[name=name]', 'A & B'); assert.match(await page.locator('code').first().textContent(), /s=start&name=A\+%26\+B$/);
+await page.goto(base + '/'); await page.fill('[name=name]', 'A & B'); assert.match(await page.locator('code').first().textContent(), /s=start&name=A\+%26\+B$/); await page.click('#save');
 await page.getByLabel('Preset 3').check(); assert.equal(await page.inputValue('[name=name]'), ''); await page.fill('[name=name]', 'PotaT2');
 assert.match(await page.locator('code').nth(1).textContent(), /s=chat&name=PotaT2$/);
 // platforms switched off leave the links; YouTube still feeds the chat
@@ -90,6 +90,12 @@ assert.doesNotMatch(await page.locator('code').first().textContent(), /live=/);
 const liveUrl = await page.locator('code').nth(1).textContent(); assert.match(liveUrl, /&live=https%3A%2F%2Fyoutu.be%2Fabcdefghijk$/);
 const asked = strip.waitForRequest((r) => r.url().includes('/api/chat?channel=')); await strip.goto(liveUrl);
 assert.equal(new URL((await asked).url()).searchParams.get('channel'), 'https://youtu.be/abcdefghijk'); await strip.close();
+assert.equal(await page.textContent('#saved'), 'Belum disimpan');
+// switching keeps the unsaved preset on screen, only a saved one survives a reload
+await page.getByLabel('Preset 2').check(); await page.getByLabel('Preset 3').check(); assert.equal(await page.inputValue('[name=name]'), 'PotaT2');
+assert.equal(await page.evaluate(() => JSON.parse(localStorage.playerOverlay).sets[3]), undefined);
+await page.click('#save'); assert.equal(await page.textContent('#saved'), 'Tersimpan');
+await page.fill('[name=name]', 'salah'); page.once('dialog', (d) => d.accept());
 await page.reload(); assert.equal(await page.inputValue('[name=name]'), 'PotaT2'); assert.equal(await page.getByLabel('Tampilkan TikTok').isChecked(), false); await page.screenshot({ path: 'test-out/setup-pilih.png' }); await page.getByLabel('Preset 1', { exact: false }).first().check(); assert.equal(await page.inputValue('[name=name]'), 'A & B');
 await page.screenshot({ path: 'test-out/setup.png', fullPage: true });
 const html = readFileSync('saweria/alert.html', 'utf8').replaceAll('__ORIGIN__', base).replace('{donator}', 'warnet_bekasi').replace('{amount}', 'Rp50.000').replace('{message}', 'GG bang, gas terus!').replace('{media}', '');
