@@ -29,7 +29,7 @@ async function findChat({ video, query }) {
   if (!ids) {
     const uploads = (await yt(`channels?part=contentDetails&${query}`)).items?.[0]?.contentDetails.relatedPlaylists.uploads;
     if (!uploads) throw Object.assign(new Error('channel not found'), { why: 'channel' });
-    const list = await yt(`playlistItems?part=contentDetails&maxResults=15&playlistId=${uploads}`);
+    const list = await yt(`playlistItems?part=contentDetails&maxResults=50&playlistId=${uploads}`);
     ids = (list.items || []).map((i) => i.contentDetails.videoId).join(',');
     if (!ids) return '';
   }
