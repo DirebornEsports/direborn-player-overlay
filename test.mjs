@@ -13,6 +13,8 @@ assert.deepEqual(parseChannel('@direborn.esports'), { query: 'forHandle=%40direb
 assert.deepEqual(parseChannel('https://www.youtube.com/@direborn'), { query: 'forHandle=%40direborn' });
 assert.deepEqual(parseChannel('https://youtube.com/channel/' + UC), { query: 'id=' + UC });
 assert.deepEqual(parseChannel('https://www.youtube.com/watch?v=abcdefghijk'), { video: 'abcdefghijk' });
+assert.deepEqual(parseChannel('https://youtube.com/live/abcdefghijk?feature=share'), { video: 'abcdefghijk' });
+assert.deepEqual(parseChannel('https://studio.youtube.com/video/abcdefghijk/livestreaming'), { video: 'abcdefghijk' });
 assert.equal(parseChannel(''), null);
 
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -81,7 +83,13 @@ await page.getByLabel('Tampilkan YouTube').uncheck(); await page.getByLabel('Tam
 assert.match(await page.locator('code').nth(0).textContent(), /s=start&name=PotaT2&ig=%40pota$/);
 const chatUrl = await page.locator('code').nth(1).textContent(); assert.match(chatUrl, /s=chat&name=PotaT2&ig=%40pota&yt=%40pota&noyt=1$/);
 const strip = await browser.newPage(); await strip.goto(chatUrl); assert.equal(await strip.locator('.bar .soc').textContent(), 'instagram@pota');
-await strip.waitForFunction(() => document.querySelectorAll('.m').length === 5); await strip.close();
+await strip.waitForFunction(() => document.querySelectorAll('.m').length === 5); 
+// two presets on one channel, each with its own stream link
+await page.fill('[name=live]', 'https://youtu.be/abcdefghijk');
+assert.doesNotMatch(await page.locator('code').first().textContent(), /live=/);
+const liveUrl = await page.locator('code').nth(1).textContent(); assert.match(liveUrl, /&live=https%3A%2F%2Fyoutu.be%2Fabcdefghijk$/);
+const asked = strip.waitForRequest((r) => r.url().includes('/api/chat?channel=')); await strip.goto(liveUrl);
+assert.equal(new URL((await asked).url()).searchParams.get('channel'), 'https://youtu.be/abcdefghijk'); await strip.close();
 await page.reload(); assert.equal(await page.inputValue('[name=name]'), 'PotaT2'); assert.equal(await page.getByLabel('Tampilkan TikTok').isChecked(), false); await page.screenshot({ path: 'test-out/setup-pilih.png' }); await page.getByLabel('Preset 1', { exact: false }).first().check(); assert.equal(await page.inputValue('[name=name]'), 'A & B');
 await page.screenshot({ path: 'test-out/setup.png', fullPage: true });
 const html = readFileSync('saweria/alert.html', 'utf8').replaceAll('__ORIGIN__', base).replace('{donator}', 'warnet_bekasi').replace('{amount}', 'Rp50.000').replace('{message}', 'GG bang, gas terus!').replace('{media}', '');

@@ -51,11 +51,12 @@
   <form id="f">
     <label>Nama player <input name="name" maxlength="24" autocomplete="off" placeholder="Dreamocel"></label>
     <div class="field"><label>YouTube <input name="yt" autocomplete="off" placeholder="@channelkamu"></label><label class="show"><input type="checkbox" data-show="yt" aria-label="Tampilkan YouTube" checked> Tampilkan</label></div>
+    <label>Link live YouTube <input name="live" autocomplete="off" placeholder="youtube.com/live/..."><small>Buat baca chat dari live ini.</small></label>
     <div class="field"><label>Instagram <input name="ig" autocomplete="off" placeholder="@akunkamu"></label><label class="show"><input type="checkbox" data-show="ig" aria-label="Tampilkan Instagram" checked> Tampilkan</label></div>
     <div class="field"><label>TikTok <input name="tt" autocomplete="off" placeholder="@akunkamu"></label><label class="show"><input type="checkbox" data-show="tt" aria-label="Tampilkan TikTok" checked> Tampilkan</label></div>
     <div class="field"><label>Saweria <input name="sw" autocomplete="off" placeholder="saweria.co/akunkamu"></label><label class="show"><input type="checkbox" data-show="sw" aria-label="Tampilkan Saweria" checked> Tampilkan</label></div>
   </form>
-  <p><small>Hapus centang Tampilkan kalau platform itu nggak mau dimunculin; yang kosong otomatis nggak muncul. Kolom YouTube tetap diisi kalau mau pakai live chat, walaupun nggak ditampilkan. Semua tersimpan otomatis di browser ini. Kalau datanya diubah, copy ulang link-nya ke OBS.</small></p>
+  <p><small>Hapus centang Tampilkan kalau platform itu nggak mau dimunculin; yang kosong otomatis nggak muncul. Live chat dibaca dari link live. Kalau link live kosong, dicari otomatis dari channel YouTube, walaupun channel-nya nggak ditampilkan. Link live beda tiap siaran, jadi ganti atau kosongkan tiap mau live lagi. Semua tersimpan otomatis di browser ini. Kalau datanya diubah, copy ulang link-nya ke OBS.</small></p>
 
   <h2>Link buat OBS</h2>
   <div id="links"></div>
@@ -118,11 +119,11 @@
     const o = Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
     const off = shows.filter((c) => !c.checked).map((c) => c.dataset.show);
     D.sets[D.cur] = { ...o, off };
-    const seen = Object.fromEntries(Object.entries(o).filter(([k]) => !off.includes(k)));
+    const seen = Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'live' && !off.includes(k)));
     names.forEach((s, i) => { s.textContent = (D.sets[i + 1] || {}).name || 'kosong'; });
     try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {}
     for (const { s, a, code } of rows) {
-      const url = s === 'stinger' ? location.origin + '/stinger' : location.origin + '/scene?' + new URLSearchParams({ s, ...seen, ...(s === 'chat' && o.yt && !seen.yt && { yt: o.yt, noyt: 1 }) });
+      const url = s === 'stinger' ? location.origin + '/stinger' : location.origin + '/scene?' + new URLSearchParams({ s, ...seen, ...(s === 'chat' && (o.live ? { live: o.live } : o.yt && !seen.yt && { yt: o.yt, noyt: 1 })) });
       code.textContent = url; a.href = s === 'stinger' ? url : url + '&demo=1';
     }
   }

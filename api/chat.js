@@ -16,7 +16,7 @@ async function yt(path) {
 
 export function parseChannel(v) {
   const s = String(v ?? '').trim();
-  const video = s.match(/(?:[?&]v=|youtu\.be\/|\/live\/)([\w-]{11})/);
+  const video = s.match(/(?:[?&]v=|youtu\.be\/|\/live\/|\/video\/)([\w-]{11})/);
   if (video) return { video: video[1] };
   const id = s.match(/(?:^|\/channel\/)(UC[\w-]{22})(?:$|[/?])/);
   if (id) return { query: 'id=' + id[1] };

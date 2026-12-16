@@ -7,6 +7,7 @@
      ?s=start  streaming soon     ?s=chat  big cam hole + YouTube live chat + player strip
      ?s=cam    in-game player cam frame (nothing else)     ?s=end  sampai jumpa nanti
      &name= &yt= &ig= &tt= &sw=   player data, filled in on the setup page (/)
+     &live=    link of one stream: the chat reads that stream instead of looking for the channel's live one
      &noyt=1   YouTube feeds the live chat but stays off the player strip
      &demo=1   grey stand-in for the cam and sample chat
      Holes are transparent: the camera sits BELOW this source in OBS. Look copied from direborn-broadcast/public/scenes.html + cam.html. -->
@@ -209,9 +210,9 @@
     let i = 0; const next = () => say({ name: N[i % 5], text: T[i++ % 6] }); next(); setInterval(next, 1800);
     return;
   }
-  const channel = (q.get('yt') || '').trim();
+  const channel = (q.get('live') || q.get('yt') || '').trim();
   if (!channel) return note('channel YouTube belum diisi');
-  const WHY = { key: 'kunci YouTube belum dipasang di Vercel', channel: 'channel YouTube tidak ketemu', quota: 'jatah YouTube hari ini habis' };
+  const WHY = { key: 'kunci YouTube belum dipasang di Vercel', channel: 'channel atau link live tidak ketemu', quota: 'jatah YouTube hari ini habis' };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const api = async (p) => { const r = await (await fetch('/api/chat?' + new URLSearchParams(p))).json(); if (r.error) throw Object.assign(new Error(r.error), { why: r.error }); return r; };
   (async () => {
